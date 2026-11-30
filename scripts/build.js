@@ -156,13 +156,25 @@ for (const route of routes) {
 }
 
 // 3. Page 404 (servie par GitHub Pages pour toute URL inconnue).
+// GitHub Pages renvoie 404 pour /waxing/ (barre finale) alors que /waxing existe :
+// le visiteur est alors renvoyé vers l'adresse sans barre finale si la page existe.
+const knownPaths = JSON.stringify(routes.map(r => r.path).filter(Boolean));
+const trailingSlashRedirect = `<script>
+  (function () {
+    var p = location.pathname.replace(/\\/+$/, '').replace(/^\\/+/, '').toLowerCase();
+    if (p !== location.pathname.replace(/^\\/+/, '') && ${knownPaths}.indexOf(p) !== -1) {
+      location.replace('/' + p + location.search + location.hash);
+    }
+  })();
+</script>`;
 write('404.html', render(
   { noindex: true, title: "Page introuvable | Institut Anna'Belle Colmar", description: home.description },
   `<section class="prestations">
     <h1>PAGE INTROUVABLE</h1>
     <p>La page demandée n'existe pas ou a été déplacée.</p>
     <a class="btn" href="/">Retour à l'accueil</a>
-</section>`
+</section>
+${trailingSlashRedirect}`
 ));
 
 // 4. sitemap.xml et robots.txt
